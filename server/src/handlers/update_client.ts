@@ -1,19 +1,60 @@
+import { db } from '../db';
+import { clientsTable } from '../db/schema';
 import { type UpdateClientInput, type Client } from '../schema';
+import { eq } from 'drizzle-orm';
 
-export async function updateClient(input: UpdateClientInput): Promise<Client> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is updating an existing client record in the database.
-    return Promise.resolve({
-        id: input.id,
-        name: input.name || 'Updated Name',
-        email: input.email || null,
-        phone: input.phone || null,
-        address: input.address || null,
-        city: input.city || null,
-        state: input.state || null,
-        zip_code: input.zip_code || null,
-        notes: input.notes || null,
-        created_at: new Date(),
-        updated_at: new Date()
-    } as Client);
-}
+export const updateClient = async (input: UpdateClientInput): Promise<Client> => {
+  try {
+    // First check if the client exists
+    const existingClient = await db.select()
+      .from(clientsTable)
+      .where(eq(clientsTable.id, input.id))
+      .execute();
+
+    if (existingClient.length === 0) {
+      throw new Error(`Client with id ${input.id} not found`);
+    }
+
+    // Build update object with only provided fields
+    const updateData: any = {
+      updated_at: new Date()
+    };
+
+    if (input.name !== undefined) {
+      updateData.name = input.name;
+    }
+    if (input.email !== undefined) {
+      updateData.email = input.email;
+    }
+    if (input.phone !== undefined) {
+      updateData.phone = input.phone;
+    }
+    if (input.address !== undefined) {
+      updateData.address = input.address;
+    }
+    if (input.city !== undefined) {
+      updateData.city = input.city;
+    }
+    if (input.state !== undefined) {
+      updateData.state = input.state;
+    }
+    if (input.zip_code !== undefined) {
+      updateData.zip_code = input.zip_code;
+    }
+    if (input.notes !== undefined) {
+      updateData.notes = input.notes;
+    }
+
+    // Update the client record
+    const result = await db.update(clientsTable)
+      .set(updateData)
+      .where(eq(clientsTable.id, input.id))
+      .returning()
+      .execute();
+
+    return result[0];
+  } catch (error) {
+    console.error('Client update failed:', error);
+    throw error;
+  }
+};

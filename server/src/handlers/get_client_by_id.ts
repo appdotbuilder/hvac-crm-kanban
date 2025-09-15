@@ -1,7 +1,22 @@
+import { db } from '../db';
+import { clientsTable } from '../db/schema';
 import { type Client } from '../schema';
+import { eq } from 'drizzle-orm';
 
-export async function getClientById(id: number): Promise<Client | null> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is fetching a specific client by ID with all related data (jobs, equipment, communications).
-    return null;
-}
+export const getClientById = async (id: number): Promise<Client | null> => {
+  try {
+    const results = await db.select()
+      .from(clientsTable)
+      .where(eq(clientsTable.id, id))
+      .execute();
+
+    if (results.length === 0) {
+      return null;
+    }
+
+    return results[0];
+  } catch (error) {
+    console.error('Failed to fetch client by ID:', error);
+    throw error;
+  }
+};

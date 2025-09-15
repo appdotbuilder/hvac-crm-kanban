@@ -1,8 +1,22 @@
+import { db } from '../db';
+import { jobsTable } from '../db/schema';
 import { type Job } from '../schema';
 
-export async function getJobs(): Promise<Job[]> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is fetching all jobs from the database for the Kanban board view.
-    // Should include client information and assigned technicians for display.
-    return [];
-}
+export const getJobs = async (): Promise<Job[]> => {
+  try {
+    // Fetch all jobs from the database
+    const results = await db.select()
+      .from(jobsTable)
+      .execute();
+
+    // Convert numeric fields back to numbers before returning
+    return results.map(job => ({
+      ...job,
+      estimated_cost: job.estimated_cost ? parseFloat(job.estimated_cost) : null,
+      actual_cost: job.actual_cost ? parseFloat(job.actual_cost) : null
+    }));
+  } catch (error) {
+    console.error('Jobs retrieval failed:', error);
+    throw error;
+  }
+};

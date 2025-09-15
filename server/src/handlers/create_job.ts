@@ -1,23 +1,44 @@
+import { db } from '../db';
+import { jobsTable, clientsTable } from '../db/schema';
 import { type CreateJobInput, type Job } from '../schema';
+import { eq } from 'drizzle-orm';
 
-export async function createJob(input: CreateJobInput): Promise<Job> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is creating a new HVAC job and persisting it in the database.
-    // Should also handle Kanban board positioning and initial stage setup.
-    return Promise.resolve({
-        id: 0, // Placeholder ID
+export const createJob = async (input: CreateJobInput): Promise<Job> => {
+  try {
+    // Verify that the client exists
+    const existingClient = await db.select()
+      .from(clientsTable)
+      .where(eq(clientsTable.id, input.client_id))
+      .execute();
+
+    if (existingClient.length === 0) {
+      throw new Error(`Client with ID ${input.client_id} does not exist`);
+    }
+
+    // Insert job record
+    const result = await db.insert(jobsTable)
+      .values({
         client_id: input.client_id,
         title: input.title,
         description: input.description,
         job_type: input.job_type,
         stage: input.stage,
-        estimated_cost: input.estimated_cost,
-        actual_cost: null,
+        estimated_cost: input.estimated_cost ? input.estimated_cost.toString() : null,
         scheduled_date: input.scheduled_date,
-        completed_date: null,
-        outlook_event_id: null,
-        priority: input.priority,
-        created_at: new Date(),
-        updated_at: new Date()
-    } as Job);
-}
+        priority: input.priority
+      })
+      .returning()
+      .execute();
+
+    // Convert numeric fields back to numbers before returning
+    const job = result[0];
+    return {
+      ...job,
+      estimated_cost: job.estimated_cost ? parseFloat(job.estimated_cost) : null,
+      actual_cost: job.actual_cost ? parseFloat(job.actual_cost) : null
+    };
+  } catch (error) {
+    console.error('Job creation failed:', error);
+    throw error;
+  }
+};

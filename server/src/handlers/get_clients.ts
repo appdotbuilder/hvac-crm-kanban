@@ -1,7 +1,18 @@
+import { db } from '../db';
+import { clientsTable } from '../db/schema';
 import { type Client } from '../schema';
+import { asc } from 'drizzle-orm';
 
-export async function getClients(): Promise<Client[]> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is fetching all clients from the database with optional filtering.
-    return [];
-}
+export const getClients = async (): Promise<Client[]> => {
+  try {
+    const results = await db.select()
+      .from(clientsTable)
+      .orderBy(asc(clientsTable.name))
+      .execute();
+
+    return results;
+  } catch (error) {
+    console.error('Get clients failed:', error);
+    throw error;
+  }
+};
